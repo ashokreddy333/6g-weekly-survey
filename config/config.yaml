@@ -36,6 +36,9 @@ filter:
   # when it is mostly product announcements.
   industry_min_importance: 2
   industry_max: 3
+  # At most this many posts from one company/organisation (Nokia Blog and
+  # Nokia Bell Labs count as one), so one source can't fill the section.
+  industry_max_per_source: 1
   industry_keywords:
     - "6G"
     - "5G"
