@@ -21,15 +21,24 @@ ieee_xplore:
   lookback_days: 7
   max_results_per_query: 50
 
-# --- Generic RSS feeds (publishers, research portals, ETSI, 3GPP news) ---
+# --- Standards bodies & industry alliances (RSS) ---
 rss_feeds:
   enabled: true
+  # Alliances publish white papers infrequently -- use a wider window.
+  lookback_days: 30
   feeds:
-    - name: "ETSI News"
-      url: "https://www.etsi.org/newsroom/news/rss"
+    # ETSI: no working RSS feed found (tested 2026-12-18).
     - name: "3GPP News"
-      url: "https://www.3gpp.org/news-events/feed"
-    # Add more as you find them, e.g. IEEE ComSoc CTN, NGMN, etc.
+      url: "https://www.3gpp.org/news-events/3gpp-news?format=feed&type=rss"
+    - name: "6G Flagship (Univ. of Oulu)"
+      url: "https://www.6gflagship.com/feed/"
+    - name: "6G Smart Networks & Services Industry Association (6G-IA)"
+      url: "https://6g-ia.eu/feed/"
+    - name: "Next G Alliance (ATIS)"
+      url: "https://nextgalliance.org/feed/"
+    # 5G Americas feed returns 403 to automated clients (tested 2026-12-18).
+    - name: "NGMN"
+      url: "https://www.ngmn.org/feed/"
 
 # --- Vendor blogs and white papers ---
 # Two extraction modes:
@@ -41,35 +50,51 @@ rss_feeds:
 vendor_sources:
   enabled: true
   sources:
-    # Qualcomm OnQ blog is JavaScript-rendered (React SPA) -- RSS feed removed.
-    # Replaced with Samsung Newsroom RSS which covers similar 6G/wireless topics.
+    # Qualcomm OnQ blog is JavaScript-rendered (React SPA) -- no usable feed.
     - name: "Samsung Newsroom"
       mode: "rss"
       url: "https://news.samsung.com/global/feed"
 
-    # Ericsson.com blocks scrapers with Cloudflare (403). Replaced with their
-    # publicly accessible Technology Review listing on a partner mirror.
-    # NGMN (Next Generation Mobile Networks) publishes 6G white papers & reports.
-    - name: "NGMN Publications"
+    # --- Nokia: the old newsroom/articles/ listing now returns 404. ---
+    # These three pages returned items on 2026-12-18 but Nokia's bot protection
+    # also answered 403 on a second run minutes later; failures are just logged.
+    - name: "Nokia Newsroom"
       mode: "html"
-      url: "https://www.ngmn.org/publications.html"
-      # NGMN publishes monthly -- widen window so recent reports aren't missed.
-      lookback_days: 180
-      # Each publication card sits inside a .slide-content div.
-      item_selector: ".slide-content"
-      title_selector: "h2, h3, .slide-entry-title, a"
+      url: "https://www.nokia.com/about-us/newsroom/"
+      item_selector: "a[class*='card'], article, .teaser"
+      title_selector: "h2, h3, h4, [class*='title']"
       link_selector: "a"
-      date_selector: ".slide-meta"
-
-    # Nokia Tech Explained / Newsroom articles.
-    # Verified selectors 2026-05-19: cards are <a class="pp-cards__card">.
+      date_selector: "time, [class*='date']"
     - name: "Nokia Blog"
       mode: "html"
-      url: "https://www.nokia.com/about-us/newsroom/articles/"
-      item_selector: "a.pp-cards__card"
-      title_selector: ".pp-cards__title"
+      url: "https://www.nokia.com/blog/"
+      item_selector: "a[class*='card'], article, .teaser"
+      title_selector: "h2, h3, h4, [class*='title']"
       link_selector: "a"
-      date_selector: ""   # no date element on listing page; fetcher stamps as "now"
+      date_selector: "time, [class*='date']"
+    - name: "Nokia Bell Labs"
+      mode: "html"
+      url: "https://www.nokia.com/bell-labs/"
+      item_selector: "a[class*='card'], article, .teaser"
+      title_selector: "h2, h3, h4, [class*='title']"
+      link_selector: "a"
+      date_selector: "time, [class*='date']"
+
+    # Ericsson.com blocks automated clients (403 on blog RSS, tested 2026-12-18).
+
+    # NVIDIA: AI-RAN, Aerial, Sionna (neural receivers, ray tracing). Broad
+    # feeds -- the topic filter and LLM rating drop the non-wireless posts.
+    - name: "NVIDIA Technical Blog"
+      mode: "rss"
+      url: "https://developer.nvidia.com/blog/feed"
+    - name: "NVIDIA Blog"
+      mode: "rss"
+      url: "https://blogs.nvidia.com/feed/"
+
+    # InterDigital: 6G research, standards and white papers.
+    - name: "InterDigital"
+      mode: "rss"
+      url: "https://www.interdigital.com/feed"
 
     # Huawei Research journal issues.
     # Verified selectors 2026-05-19: each issue is a .col-xs-6.list-item card.
