@@ -68,6 +68,12 @@ Importance rubric:
   3 = solid incremental work, well-motivated
   2 = competent but narrow scope
   1 = weak, redundant, or off-topic for 6G research
+
+Industry blog posts, white papers and alliance news (marked "Type: industry")
+are rated on the same 1-5 scale but by technical substance and usefulness to
+a 6G R&D team, not academic novelty: 4-5 = substantive technical content,
+results, trials, or positions likely to shape 6G standards or products;
+3 = useful technical overview; 1-2 = marketing, corporate or event news.
 """
 
 
@@ -79,6 +85,7 @@ def _build_user_prompt(item: dict) -> str:
         f"Title: {item.get('title', '(untitled)')}\n"
         f"Authors: {authors or '(none listed)'}\n"
         f"Venue: {item.get('venue', '')}\n"
+        f"Type: {'industry' if item.get('source') in ('vendor', 'rss') else 'research paper'}\n"
         f"Matched topics: {', '.join(item.get('matched_topics', []))}\n"
         f"Abstract:\n{item.get('abstract', '(no abstract available)')}\n"
     )

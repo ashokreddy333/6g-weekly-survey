@@ -57,6 +57,10 @@ def _group_by_topic(items: list[dict]) -> dict[str, list[dict]]:
     for it in items:
         topic = it.get("primary_topic") or (it.get("matched_topics") or ["Other"])[0]
         grouped[topic].append(it)
+    # Industry section goes last, after the research topics.
+    industry = grouped.pop("Industry blogs & white papers", None)
+    if industry:
+        grouped["Industry blogs & white papers"] = industry
     return dict(grouped)
 
 

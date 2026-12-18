@@ -104,6 +104,8 @@ def run() -> int:
             max_items=cfg["filter"]["max_items"],
             min_score=cfg["filter"]["min_score"],
             candidates_per_topic=cfg["filter"].get("candidates_per_topic"),
+            industry_keywords=cfg["filter"].get("industry_keywords"),
+            industry_candidates=cfg["filter"].get("industry_candidates", 15),
         )
     finally:
         # Keep store handle open until after successful send.
@@ -121,6 +123,8 @@ def run() -> int:
             min_importance=cfg["filter"].get("min_importance", 3),
             high_rating=cfg["filter"].get("high_rating", 4),
             max_lower_rated_per_topic=cfg["filter"].get("max_lower_rated_per_topic", 2),
+            industry_min_importance=cfg["filter"].get("industry_min_importance", 2),
+            industry_max=cfg["filter"].get("industry_max", 3),
         )
     else:
         rejected = []
