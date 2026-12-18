@@ -28,7 +28,7 @@ from pathlib import Path
 import yaml
 
 from src.fetchers import arxiv_fetcher, vendor_fetcher
-from src.filter import SeenStore, filter_and_rank
+from src.filter import SeenStore, filter_and_rank, select_final
 from src.llm_client import make_client
 from src.mailer import send_report
 from src.report import build_html, build_pdf
@@ -89,6 +89,7 @@ def run() -> int:
             store,
             max_items=cfg["filter"]["max_items"],
             min_score=cfg["filter"]["min_score"],
+            candidates_per_topic=cfg["filter"].get("candidates_per_topic"),
         )
     finally:
         # Keep store handle open until after successful send.
@@ -99,8 +100,14 @@ def run() -> int:
         provider = cfg["llm"]["provider"]
         model = cfg["llm"].get("model") or None
         client = make_client(provider, model=model)
-        ranked = summarize_batch(client, ranked, max_workers=cfg["llm"].get("max_workers", 4))
+        rated = summarize_batch(client, ranked, max_workers=cfg["llm"].get("max_workers", 4))
+        ranked, rejected = select_final(
+            rated,
+            max_per_topic=cfg["filter"].get("max_per_topic", 4),
+            min_importance=cfg["filter"].get("min_importance", 3),
+        )
     else:
+        rejected = []
         logger.info("Nothing to summarize this week.")
 
     # --- Build report ---
@@ -118,7 +125,9 @@ def run() -> int:
         return 1
 
     # --- Mark seen (only after successful send) ---
-    store.mark_seen(ranked)
+    # Reported items and ones the LLM judged irrelevant won't come back;
+    # good items cut only by the per-topic cap may appear next week.
+    store.mark_seen(ranked + rejected)
     store.close()
 
     logger.info("Done. Reported %d items.", len(ranked))

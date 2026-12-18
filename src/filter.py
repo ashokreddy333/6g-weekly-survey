@@ -30,6 +30,11 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+# A paper is filed under one section: its primary topic. Topics listed here win
+# over any other match (so demos/trials get their own section); otherwise the
+# highest-weight matched topic wins, ties broken by order in topics.yaml.
+PRIORITY_TOPICS = ["6G Demos & Trials"]
+
 SOURCE_MULTIPLIER = {
     "arxiv": 1.0,
     "ieee": 1.0,
@@ -101,6 +106,27 @@ def _match_topics(item: dict, topics: list[dict]) -> tuple[list[str], float]:
     return matched, score
 
 
+def _primary_topic(matched: list[str], topics: list[dict]) -> str:
+    for name in PRIORITY_TOPICS:
+        if name in matched:
+            return name
+    order = {t["name"]: i for i, t in enumerate(topics)}
+    weight = {t["name"]: float(t.get("weight", 1.0)) for t in topics}
+    return min(matched, key=lambda n: (-weight.get(n, 0.0), order.get(n, 1_000)))
+
+
+def _cap_per_topic(items: list[dict], cap: int) -> list[dict]:
+    """Keep the first `cap` items of each primary topic (items must be pre-sorted)."""
+    counts: dict[str, int] = {}
+    out = []
+    for it in items:
+        t = it["primary_topic"]
+        if counts.get(t, 0) < cap:
+            counts[t] = counts.get(t, 0) + 1
+            out.append(it)
+    return out
+
+
 # ---------- Near-duplicate detection (by normalized title) ----------
 
 _PUNCT_RE = re.compile(r"[^\w\s]")
@@ -133,6 +159,7 @@ def filter_and_rank(
     seen_store: SeenStore,
     max_items: int = 20,
     min_score: float = 0.5,
+    candidates_per_topic: int | None = None,
 ) -> list[dict]:
     """
     Drop seen items, score by topic match, dedup, sort, and cap.
@@ -150,6 +177,7 @@ def filter_and_rank(
             continue
         mult = SOURCE_MULTIPLIER.get(it.get("source", ""), 0.8)
         it["matched_topics"] = sorted(set(matched))
+        it["primary_topic"] = _primary_topic(matched, topics)
         it["relevance_score"] = round(raw * mult, 3)
         if it["relevance_score"] >= min_score:
             scored.append(it)
@@ -163,9 +191,50 @@ def filter_and_rank(
     deduped.sort(key=lambda x: (x["relevance_score"], x.get("published", datetime.min.replace(tzinfo=timezone.utc))),
                  reverse=True)
 
+    if candidates_per_topic:
+        deduped = _cap_per_topic(deduped, candidates_per_topic)
+
     capped = deduped[:max_items]
     logger.info("Filter: returning top %d (of %d eligible)", len(capped), len(deduped))
     return capped
+
+
+# ---------- Final selection (after LLM rating) ----------
+
+def _is_relevant(item: dict, min_importance: int) -> bool:
+    llm = item.get("llm") or {}
+    if int(llm.get("importance_1_to_5", 0)) < min_importance:
+        return False
+    if str(llm.get("your_relevance", "")).strip().lower().startswith("tangential"):
+        return False
+    return True
+
+
+def select_final(
+    items: list[dict],
+    max_per_topic: int = 4,
+    min_importance: int = 3,
+) -> tuple[list[dict], list[dict]]:
+    """
+    Apply the LLM's judgement: drop low-relevance items, then keep at most
+    `max_per_topic` per primary topic. Topics with nothing left simply don't
+    appear in the report. `items` must already be sorted best-first.
+
+    Returns (kept, rejected_as_irrelevant). Items cut only by the per-topic cap
+    are in neither list, so they can be reconsidered next week.
+    """
+    relevant = [it for it in items if _is_relevant(it, min_importance)]
+    rejected = [it for it in items if not _is_relevant(it, min_importance)]
+    kept = _cap_per_topic(relevant, max_per_topic)
+
+    shown = {it["primary_topic"] for it in kept}
+    dropped_topics = sorted({it["primary_topic"] for it in items} - shown)
+    logger.info("Select: %d relevant of %d rated; keeping %d (max %d per topic)",
+                len(relevant), len(items), len(kept), max_per_topic)
+    if dropped_topics:
+        logger.info("Select: topics left out this week (low relevance): %s",
+                    ", ".join(dropped_topics))
+    return kept, rejected
 
 
 if __name__ == "__main__":
