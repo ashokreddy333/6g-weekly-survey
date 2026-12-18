@@ -27,6 +27,31 @@ filter:
   # Papers the LLM rates below this importance (1-5) or marks 'tangential'
   # are dropped. A topic with no papers left is left out of that week's report.
   min_importance: 3
+  # Industry section (company blogs, white papers, alliance news): besides the
+  # topic keywords, any post mentioning one of these broad terms is sent to the
+  # LLM for rating (up to industry_candidates per week). Same rating rules apply.
+  industry_candidates: 15
+  industry_keywords:
+    - "6G"
+    - "5G"
+    - "5G-Advanced"
+    - "IMT-2030"
+    - "3GPP"
+    - "RAN"
+    - "O-RAN"
+    - "AI-RAN"
+    - "MIMO"
+    - "wireless"
+    - "radio"
+    - "spectrum"
+    - "mmWave"
+    - "sub-THz"
+    - "beamforming"
+    - "satellite"
+    - "sensing"
+    - "air interface"
+    - "telecom"
+    - "white paper"
   # Minimum relevance score (sum of topic weights * source multiplier).
   # 0.5 = at least one topic with weight 0.5 must hit.
   min_score: 0.55

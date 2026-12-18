@@ -165,6 +165,8 @@ def filter_and_rank(
     max_items: int = 20,
     min_score: float = 0.5,
     candidates_per_topic: int | None = None,
+    industry_keywords: list[str] | None = None,
+    industry_candidates: int = 15,
 ) -> list[dict]:
     """
     Drop seen items, score by topic match, dedup, sort, and cap.
@@ -176,8 +178,15 @@ def filter_and_rank(
     logger.info("Filter: %d -> %d after seen-store", initial, len(items))
 
     scored: list[dict] = []
+    industry_kw = [k.lower() for k in (industry_keywords or [])]
     for it in items:
         matched, raw = _match_topics(it, topics)
+        if not matched and it.get("source") in INDUSTRY_SOURCES and industry_kw:
+            # Blog titles rarely use our exact topic phrases; let a broad
+            # wireless keyword through and leave relevance to the LLM rating.
+            hay = _normalize(f"{it.get('title', '')} {it.get('abstract', '')}")
+            if any(re.search(rf"\b{re.escape(k)}\b", hay) for k in industry_kw):
+                matched, raw = ["Industry (general wireless)"], 0.7  # below a real topic hit
         if not matched:
             continue
         mult = SOURCE_MULTIPLIER.get(it.get("source", ""), 0.8)
@@ -200,7 +209,15 @@ def filter_and_rank(
                  reverse=True)
 
     if candidates_per_topic:
-        deduped = _cap_per_topic(deduped, candidates_per_topic)
+        caps = {INDUSTRY_SECTION: industry_candidates}
+        counts: dict[str, int] = {}
+        kept = []
+        for it in deduped:
+            t = it["primary_topic"]
+            if counts.get(t, 0) < caps.get(t, candidates_per_topic):
+                counts[t] = counts.get(t, 0) + 1
+                kept.append(it)
+        deduped = kept
 
     # max_items caps research papers only, so the lower keyword scores of
     # blog posts don't push the industry section out of the report.
@@ -274,6 +291,12 @@ def select_final(
     logger.info("Select: %d relevant of %d rated; keeping %d (max %d per topic, "
                 "max %d rated below %d/5)", len(relevant), len(items), len(kept),
                 max_per_topic, max_lower_rated_per_topic, high_rating)
+    for it in items:
+        if it["primary_topic"] == INDUSTRY_SECTION:
+            llm = it.get("llm") or {}
+            logger.info("Select:   industry [%s/5%s] %s (%s)", llm.get("importance_1_to_5"),
+                        ", tangential" if str(llm.get("your_relevance", "")).lower().startswith("tangential") else "",
+                        it.get("title", "")[:90], it.get("venue", ""))
     per_topic: dict[str, list[int]] = {}
     for it in kept:
         per_topic.setdefault(it["primary_topic"], []).append(int(it["llm"]["importance_1_to_5"]))

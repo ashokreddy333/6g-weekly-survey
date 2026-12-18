@@ -104,6 +104,8 @@ def run() -> int:
             max_items=cfg["filter"]["max_items"],
             min_score=cfg["filter"]["min_score"],
             candidates_per_topic=cfg["filter"].get("candidates_per_topic"),
+            industry_keywords=cfg["filter"].get("industry_keywords"),
+            industry_candidates=cfg["filter"].get("industry_candidates", 15),
         )
     finally:
         # Keep store handle open until after successful send.
