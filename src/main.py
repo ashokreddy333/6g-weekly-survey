@@ -21,6 +21,7 @@ Required env vars:
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -64,6 +65,13 @@ def run() -> int:
     recipients_cfg = _load_yaml("recipients.yaml")
 
     week_label, week_slug = _week_label()
+
+    # Test mode: email only TEST_RECIPIENT and leave the seen-store untouched,
+    # so the same papers still appear in the next real report.
+    test_recipient = os.environ.get("TEST_RECIPIENT", "").strip()
+    if test_recipient:
+        logger.info("TEST MODE: emailing only %s; seen-store will not be updated", test_recipient)
+        recipients_cfg["recipients"] = [{"name": "Test", "email": test_recipient}]
     logger.info("=== 6G Weekly Survey: %s ===", week_label)
 
     # --- Fetch ---
@@ -117,6 +125,8 @@ def run() -> int:
 
     # --- Send ---
     subject = cfg["email"]["subject_template"].format(week=week_label)
+    if test_recipient:
+        subject = "[TEST] " + subject
     try:
         send_report(recipients_cfg, subject, html_body, pdf_path)
     except Exception as e:
@@ -127,7 +137,10 @@ def run() -> int:
     # --- Mark seen (only after successful send) ---
     # Reported items and ones the LLM judged irrelevant won't come back;
     # good items cut only by the per-topic cap may appear next week.
-    store.mark_seen(ranked + rejected)
+    if test_recipient:
+        logger.info("TEST MODE: skipping seen-store update")
+    else:
+        store.mark_seen(ranked + rejected)
     store.close()
 
     logger.info("Done. Reported %d items.", len(ranked))

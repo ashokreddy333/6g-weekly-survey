@@ -5,6 +5,11 @@ on:
     # Mondays 04:17 UTC = 09:47 IST. Off-the-hour timing reduces 429s from arXiv.
     - cron: '17 4 * * 1'
   workflow_dispatch:   # manual trigger button in the Actions UI
+    inputs:
+      test_recipient:
+        description: "Test run: email ONLY this address and don't update seen papers or commit anything. Leave empty for a normal run."
+        required: false
+        default: ""
 
 jobs:
   run-survey:
@@ -35,11 +40,12 @@ jobs:
           # GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          TEST_RECIPIENT: ${{ inputs.test_recipient }}
         run: python -m src.main
 
       - name: Commit updated seen-store
-        # Only run if the survey succeeded (default behavior of `if: success()`).
-        if: success()
+        # Only on success, and never for a test run (test_recipient set).
+        if: success() && inputs.test_recipient == ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
