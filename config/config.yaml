@@ -15,8 +15,12 @@ filter:
   # Hard ceiling on papers per weekly report (safety net; the per-topic cap
   # below is what normally limits the report).
   max_items: 44
-  # At most this many papers per topic section in the report.
+  # At most this many papers per topic section in the report...
   max_per_topic: 4
+  # ...but only papers rated at least `high_rating` (1-5) can fill all of them.
+  # Papers rated below it (i.e. 3/5) take at most `max_lower_rated_per_topic`.
+  high_rating: 4
+  max_lower_rated_per_topic: 2
   # Keyword-matched candidates per topic sent to the LLM for rating. More than
   # max_per_topic so the LLM can pick the best 4 and drop weak ones.
   candidates_per_topic: 8

@@ -113,6 +113,8 @@ def run() -> int:
             rated,
             max_per_topic=cfg["filter"].get("max_per_topic", 4),
             min_importance=cfg["filter"].get("min_importance", 3),
+            high_rating=cfg["filter"].get("high_rating", 4),
+            max_lower_rated_per_topic=cfg["filter"].get("max_lower_rated_per_topic", 2),
         )
     else:
         rejected = []

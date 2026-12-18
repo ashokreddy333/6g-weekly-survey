@@ -210,14 +210,41 @@ def _is_relevant(item: dict, min_importance: int) -> bool:
     return True
 
 
+def _cap_by_rating(items: list[dict], max_per_topic: int, high_rating: int,
+                   max_lower_rated: int) -> list[dict]:
+    """
+    Per primary topic: at most `max_per_topic` papers in total, of which at most
+    `max_lower_rated` may be rated below `high_rating`. So a topic only fills up
+    to 4 papers with 4-5/5 papers; 3/5 papers take at most 2 slots.
+    Items must be pre-sorted best-first.
+    """
+    total: dict[str, int] = {}
+    lower: dict[str, int] = {}
+    out = []
+    for it in items:
+        t = it["primary_topic"]
+        is_lower = int(it["llm"]["importance_1_to_5"]) < high_rating
+        if total.get(t, 0) >= max_per_topic:
+            continue
+        if is_lower and lower.get(t, 0) >= max_lower_rated:
+            continue
+        total[t] = total.get(t, 0) + 1
+        if is_lower:
+            lower[t] = lower.get(t, 0) + 1
+        out.append(it)
+    return out
+
+
 def select_final(
     items: list[dict],
     max_per_topic: int = 4,
     min_importance: int = 3,
+    high_rating: int = 4,
+    max_lower_rated_per_topic: int = 2,
 ) -> tuple[list[dict], list[dict]]:
     """
-    Apply the LLM's judgement: drop low-relevance items, then keep at most
-    `max_per_topic` per primary topic. Topics with nothing left simply don't
+    Apply the LLM's judgement: drop low-relevance items, then cap each primary
+    topic (see _cap_by_rating). Topics with nothing left simply don't
     appear in the report. `items` must already be sorted best-first.
 
     Returns (kept, rejected_as_irrelevant). Items cut only by the per-topic cap
@@ -225,12 +252,18 @@ def select_final(
     """
     relevant = [it for it in items if _is_relevant(it, min_importance)]
     rejected = [it for it in items if not _is_relevant(it, min_importance)]
-    kept = _cap_per_topic(relevant, max_per_topic)
+    kept = _cap_by_rating(relevant, max_per_topic, high_rating, max_lower_rated_per_topic)
 
     shown = {it["primary_topic"] for it in kept}
     dropped_topics = sorted({it["primary_topic"] for it in items} - shown)
-    logger.info("Select: %d relevant of %d rated; keeping %d (max %d per topic)",
-                len(relevant), len(items), len(kept), max_per_topic)
+    logger.info("Select: %d relevant of %d rated; keeping %d (max %d per topic, "
+                "max %d rated below %d/5)", len(relevant), len(items), len(kept),
+                max_per_topic, max_lower_rated_per_topic, high_rating)
+    per_topic: dict[str, list[int]] = {}
+    for it in kept:
+        per_topic.setdefault(it["primary_topic"], []).append(int(it["llm"]["importance_1_to_5"]))
+    for t, r in per_topic.items():
+        logger.info("Select:   %s -> %d paper(s), ratings %s", t, len(r), r)
     if dropped_topics:
         logger.info("Select: topics left out this week (low relevance): %s",
                     ", ".join(dropped_topics))
