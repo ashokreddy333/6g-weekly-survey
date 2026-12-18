@@ -92,6 +92,8 @@ def _parse_rss(source: dict, cutoff: datetime) -> list[dict]:
             "venue": name,
         })
     logger.info("  %d posts in window", len(out))
+    for it in out[:3]:
+        logger.info("    e.g. %s", it["title"][:100])
     return out
 
 
@@ -170,6 +172,8 @@ def _parse_html(source: dict, cutoff: datetime) -> list[dict]:
         })
 
     logger.info("  %d posts in window", len(out))
+    for it in out[:3]:
+        logger.info("    e.g. %s", it["title"][:100])
     return out
 
 

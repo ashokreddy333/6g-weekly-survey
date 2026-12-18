@@ -28,17 +28,16 @@ rss_feeds:
   lookback_days: 30
   feeds:
     - name: "ETSI News"
-      url: "https://www.etsi.org/newsroom/news/rss"
+      url: "https://www.etsi.org/newsroom/news?format=feed&type=rss"
     - name: "3GPP News"
-      url: "https://www.3gpp.org/news-events/feed"
+      url: "https://www.3gpp.org/news-events/3gpp-news?format=feed&type=rss"
     - name: "6G Flagship (Univ. of Oulu)"
       url: "https://www.6gflagship.com/feed/"
     - name: "6G Smart Networks & Services Industry Association (6G-IA)"
       url: "https://6g-ia.eu/feed/"
     - name: "Next G Alliance (ATIS)"
       url: "https://nextgalliance.org/feed/"
-    - name: "5G Americas"
-      url: "https://www.5gamericas.org/feed/"
+    # 5G Americas feed returns 403 to automated clients (tested 2026-12-18).
     - name: "NGMN"
       url: "https://www.ngmn.org/feed/"
 
@@ -81,10 +80,7 @@ vendor_sources:
       link_selector: "a"
       date_selector: "time, [class*='date']"
 
-    # Ericsson.com has blocked scrapers with Cloudflare (403); testing the RSS feed.
-    - name: "Ericsson Blog"
-      mode: "rss"
-      url: "https://www.ericsson.com/en/blog/rss"
+    # Ericsson.com blocks automated clients (403 on blog RSS, tested 2026-12-18).
 
     # NVIDIA: AI-RAN, Aerial, Sionna (neural receivers, ray tracing).
     - name: "NVIDIA Technical Blog"
