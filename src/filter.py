@@ -35,6 +35,11 @@ logger = logging.getLogger(__name__)
 # highest-weight matched topic wins, ties broken by order in topics.yaml.
 PRIORITY_TOPICS = ["6G Demos & Trials"]
 
+# Company blogs, white papers and alliance news go into their own report
+# section instead of competing with research papers inside each topic.
+INDUSTRY_SECTION = "Industry blogs & white papers"
+INDUSTRY_SOURCES = {"vendor", "rss"}
+
 SOURCE_MULTIPLIER = {
     "arxiv": 1.0,
     "ieee": 1.0,
@@ -177,7 +182,10 @@ def filter_and_rank(
             continue
         mult = SOURCE_MULTIPLIER.get(it.get("source", ""), 0.8)
         it["matched_topics"] = sorted(set(matched))
-        it["primary_topic"] = _primary_topic(matched, topics)
+        if it.get("source") in INDUSTRY_SOURCES:
+            it["primary_topic"] = INDUSTRY_SECTION
+        else:
+            it["primary_topic"] = _primary_topic(matched, topics)
         it["relevance_score"] = round(raw * mult, 3)
         if it["relevance_score"] >= min_score:
             scored.append(it)
@@ -194,7 +202,14 @@ def filter_and_rank(
     if candidates_per_topic:
         deduped = _cap_per_topic(deduped, candidates_per_topic)
 
-    capped = deduped[:max_items]
+    # max_items caps research papers only, so the lower keyword scores of
+    # blog posts don't push the industry section out of the report.
+    research = [it for it in deduped if it["primary_topic"] != INDUSTRY_SECTION]
+    industry = [it for it in deduped if it["primary_topic"] == INDUSTRY_SECTION]
+    logger.info("Filter: %d industry (blog/white paper) items matched a topic; "
+                "%d sent for rating", sum(1 for it in scored if it.get("source") in INDUSTRY_SOURCES),
+                len(industry))
+    capped = research[:max_items] + industry
     logger.info("Filter: returning top %d (of %d eligible)", len(capped), len(deduped))
     return capped
 
