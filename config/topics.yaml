@@ -80,6 +80,30 @@ topics:
       - "beam management"
 
   # ---------- Higher layers & network ----------
+  - name: Dynamic QoS
+    weight: 1.0
+    keywords:
+      - "dynamic QoS"
+      - "QoS adaptation"
+      - "adaptive QoS"
+      - "QoS prediction"
+      - "predictive QoS"
+      - "QoS flow"
+      - "QoS-aware scheduling"
+      - "QoS-aware resource allocation"
+      - "QoS guarantee"
+      - "QoE-aware"
+      - "network slicing"
+      - "slice management"
+      - "URLLC"
+      - "deterministic communication"
+      - "time-sensitive networking"
+      - "TSN"
+      - "L4S"
+      - "PDU set"
+      - "latency-critical"
+      - "SLA assurance"
+
   - name: Physical AI
     weight: 1.0
     keywords:

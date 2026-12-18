@@ -52,11 +52,11 @@ def _format_authors(authors: list[str], limit: int = 4) -> str:
 
 
 def _group_by_topic(items: list[dict]) -> dict[str, list[dict]]:
-    """Group items by their first matched topic; preserves importance ordering within group."""
+    """Group items by primary topic; preserves importance ordering within group."""
     grouped: dict[str, list[dict]] = defaultdict(list)
     for it in items:
-        topics = it.get("matched_topics") or ["Other"]
-        grouped[topics[0]].append(it)
+        topic = it.get("primary_topic") or (it.get("matched_topics") or ["Other"])[0]
+        grouped[topic].append(it)
     return dict(grouped)
 
 

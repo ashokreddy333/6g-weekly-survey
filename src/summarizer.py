@@ -39,6 +39,8 @@ and next-generation wireless systems. Their interests span:
   - Non-terrestrial networks (NTN, LEO, direct-to-cell)
   - Semantic and task-oriented communication
   - 6G waveforms (OTFS, AFDM, sub-THz)
+  - Dynamic QoS: QoS prediction/adaptation, QoS-aware scheduling, network
+    slicing, URLLC / time-sensitive and deterministic communication, L4S
 """
 
 SYSTEM_PROMPT = f"""\

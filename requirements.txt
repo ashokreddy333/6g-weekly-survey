@@ -7,6 +7,6 @@ PyYAML>=6.0
 reportlab>=4.0
 
 # LLM SDK -- install only the one you'll use. Anthropic is default.
-anthropic>=0.40
+anthropic>=2.22
 # openai>=1.50
 # google-genai>=0.5

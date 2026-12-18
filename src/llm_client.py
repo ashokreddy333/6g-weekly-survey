@@ -63,7 +63,7 @@ def _extract_json(text: str) -> dict:
 # ---------- Anthropic Claude ----------
 
 class AnthropicClient(LLMClient):
-    def __init__(self, model: str = "claude-sonnet-4-5", api_key: str | None = None):
+    def __init__(self, model: str = "claude-sonnet-5-5", api_key: str | None = None):
         try:
             import anthropic
         except ImportError as e:
@@ -74,12 +74,24 @@ class AnthropicClient(LLMClient):
 
     def generate_json(self, system_prompt: str, user_prompt: str,
                       max_tokens: int = 1024) -> dict:
-        resp = self.client.messages.create(
+        # Sonnet 5.5 thinks by default (adaptive). Thinking tokens count against
+        # max_tokens, so give headroom above the caller's JSON budget and keep
+        # effort low -- these are short structured summaries.
+        # fallbacks="default": if a safety classifier declines, the API retries
+        # the request on a fallback model inside the same call.
+        resp = self.client.beta.messages.create(
             model=self.model,
-            max_tokens=max_tokens,
+            max_tokens=max(max_tokens, 16000),
             system=system_prompt,
             messages=[{"role": "user", "content": user_prompt}],
+            output_config={"effort": "low"},
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
         )
+        if resp.stop_reason == "refusal":
+            raise RuntimeError(f"Model declined the request: {resp.stop_details}")
+        if resp.stop_reason == "max_tokens":
+            raise RuntimeError("Model hit max_tokens before finishing the JSON")
         text = "".join(block.text for block in resp.content if block.type == "text")
         return _extract_json(text)
 
@@ -146,7 +158,7 @@ def make_client(provider: str, model: str | None = None) -> LLMClient:
     """
     provider = provider.lower()
     if provider == "anthropic":
-        return AnthropicClient(model=model or "claude-sonnet-4-5")
+        return AnthropicClient(model=model or "claude-sonnet-5-5")
     if provider == "openai":
         return OpenAIClient(model=model or "gpt-4o-mini")
     if provider == "google":

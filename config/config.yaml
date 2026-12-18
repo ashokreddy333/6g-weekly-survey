@@ -4,16 +4,25 @@ llm:
   # provider: anthropic | openai | google
   provider: anthropic
   # Leave empty to use the default for the chosen provider.
-  # Anthropic default: claude-sonnet-4-5
+  # Anthropic default: claude-sonnet-5-5
   # OpenAI default:    gpt-4o-mini
   # Google default:    gemini-2.0-flash
-  model: ""
+  model: "claude-sonnet-5-5"
   # Parallel LLM calls. Be conservative if you're on a low rate-limit tier.
   max_workers: 4
 
 filter:
-  # Maximum papers per weekly report.
-  max_items: 15
+  # Hard ceiling on papers per weekly report (safety net; the per-topic cap
+  # below is what normally limits the report).
+  max_items: 44
+  # At most this many papers per topic section in the report.
+  max_per_topic: 4
+  # Keyword-matched candidates per topic sent to the LLM for rating. More than
+  # max_per_topic so the LLM can pick the best 4 and drop weak ones.
+  candidates_per_topic: 8
+  # Papers the LLM rates below this importance (1-5) or marks 'tangential'
+  # are dropped. A topic with no papers left is left out of that week's report.
+  min_importance: 3
   # Minimum relevance score (sum of topic weights * source multiplier).
   # 0.5 = at least one topic with weight 0.5 must hit.
   min_score: 0.55
