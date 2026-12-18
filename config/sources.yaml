@@ -27,8 +27,7 @@ rss_feeds:
   # Alliances publish white papers infrequently -- use a wider window.
   lookback_days: 30
   feeds:
-    - name: "ETSI News"
-      url: "https://www.etsi.org/newsroom/news?format=feed&type=rss"
+    # ETSI: no working RSS feed found (tested 2026-12-18).
     - name: "3GPP News"
       url: "https://www.3gpp.org/news-events/3gpp-news?format=feed&type=rss"
     - name: "6G Flagship (Univ. of Oulu)"
@@ -57,7 +56,8 @@ vendor_sources:
       url: "https://news.samsung.com/global/feed"
 
     # --- Nokia: the old newsroom/articles/ listing now returns 404. ---
-    # Candidates under test; keep the ones that return items.
+    # These three pages returned items on 2026-12-18 but Nokia's bot protection
+    # also answered 403 on a second run minutes later; failures are just logged.
     - name: "Nokia Newsroom"
       mode: "html"
       url: "https://www.nokia.com/about-us/newsroom/"
@@ -82,7 +82,8 @@ vendor_sources:
 
     # Ericsson.com blocks automated clients (403 on blog RSS, tested 2026-12-18).
 
-    # NVIDIA: AI-RAN, Aerial, Sionna (neural receivers, ray tracing).
+    # NVIDIA: AI-RAN, Aerial, Sionna (neural receivers, ray tracing). Broad
+    # feeds -- the topic filter and LLM rating drop the non-wireless posts.
     - name: "NVIDIA Technical Blog"
       mode: "rss"
       url: "https://developer.nvidia.com/blog/feed"
