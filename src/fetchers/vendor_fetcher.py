@@ -59,6 +59,10 @@ def _parse_rss(source: dict, cutoff: datetime) -> list[dict]:
         return []
 
     feed = feedparser.parse(resp.content)
+    if not feed.entries:
+        logger.warning("  %s returned no feed entries (not an RSS/Atom feed?)", name)
+    else:
+        logger.info("  feed has %d entries before date filter", len(feed.entries))
     out: list[dict] = []
     for entry in feed.entries:
         # feedparser exposes published_parsed or updated_parsed
@@ -84,7 +88,7 @@ def _parse_rss(source: dict, cutoff: datetime) -> list[dict]:
             "link": link,
             "pdf_url": None,
             "published": published,
-            "source": "vendor",
+            "source": source.get("_label", "vendor"),
             "venue": name,
         })
     logger.info("  %d posts in window", len(out))
@@ -161,7 +165,7 @@ def _parse_html(source: dict, cutoff: datetime) -> list[dict]:
             "link": link,
             "pdf_url": None,
             "published": published,
-            "source": "vendor",
+            "source": source.get("_label", "vendor"),
             "venue": name,
         })
 
@@ -169,9 +173,10 @@ def _parse_html(source: dict, cutoff: datetime) -> list[dict]:
     return out
 
 
-def fetch(config: dict) -> list[dict]:
+def fetch(config: dict, label: str = "vendor") -> list[dict]:
     """
-    config: the 'vendor_sources' subtree from sources.yaml
+    config: the 'vendor_sources' (or 'rss_feeds') subtree from sources.yaml.
+    label:  value for each item's "source" field (affects ranking multiplier).
     """
     if not config.get("enabled", True):
         return []
@@ -181,6 +186,7 @@ def fetch(config: dict) -> list[dict]:
 
     results: list[dict] = []
     for source in config.get("sources", []):
+        source = {**source, "_label": label}
         mode = source.get("mode", "rss")
         src_cutoff = _source_cutoff(source, cutoff)
         try:
@@ -194,7 +200,7 @@ def fetch(config: dict) -> list[dict]:
             logger.exception("Vendor source %s failed: %s", source.get("name"), e)
         time.sleep(2)   # polite spacing
 
-    logger.info("Vendor total: %d posts", len(results))
+    logger.info("%s total: %d posts", label, len(results))
     return results
 
 

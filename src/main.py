@@ -80,7 +80,13 @@ def run() -> int:
         all_items.extend(arxiv_fetcher.fetch(sources_cfg["arxiv"]))
     if sources_cfg.get("vendor_sources", {}).get("enabled"):
         all_items.extend(vendor_fetcher.fetch(sources_cfg["vendor_sources"]))
-    # rss_feeds, ieee_xplore, scholar_alerts can be added once their fetchers exist.
+    rss_cfg = sources_cfg.get("rss_feeds", {})
+    if rss_cfg.get("enabled"):
+        all_items.extend(vendor_fetcher.fetch(
+            {"sources": rss_cfg.get("feeds", []), "lookback_days": rss_cfg.get("lookback_days", 14)},
+            label="rss",
+        ))
+    # ieee_xplore, scholar_alerts can be added once their fetchers exist.
     # The orchestrator stays unchanged when you wire those in.
     logger.info("Fetched %d total items", len(all_items))
 
