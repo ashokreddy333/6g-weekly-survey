@@ -4,10 +4,10 @@ llm:
   # provider: anthropic | openai | google
   provider: anthropic
   # Leave empty to use the default for the chosen provider.
-  # Anthropic default: claude-sonnet-4-5
+  # Anthropic default: claude-sonnet-5-5
   # OpenAI default:    gpt-4o-mini
   # Google default:    gemini-2.0-flash
-  model: ""
+  model: "claude-sonnet-5-5"
   # Parallel LLM calls. Be conservative if you're on a low rate-limit tier.
   max_workers: 4
 
