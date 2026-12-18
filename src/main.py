@@ -123,6 +123,8 @@ def run() -> int:
             min_importance=cfg["filter"].get("min_importance", 3),
             high_rating=cfg["filter"].get("high_rating", 4),
             max_lower_rated_per_topic=cfg["filter"].get("max_lower_rated_per_topic", 2),
+            industry_min_importance=cfg["filter"].get("industry_min_importance", 2),
+            industry_max=cfg["filter"].get("industry_max", 3),
         )
     else:
         rejected = []

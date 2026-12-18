@@ -273,18 +273,32 @@ def select_final(
     min_importance: int = 3,
     high_rating: int = 4,
     max_lower_rated_per_topic: int = 2,
+    industry_min_importance: int = 2,
+    industry_max: int = 3,
 ) -> tuple[list[dict], list[dict]]:
     """
     Apply the LLM's judgement: drop low-relevance items, then cap each primary
     topic (see _cap_by_rating). Topics with nothing left simply don't
     appear in the report. `items` must already be sorted best-first.
 
+    The industry section has its own rule: the top `industry_max` posts rated
+    at least `industry_min_importance` (and not 'tangential'), so company news
+    shows up even when it is mostly product announcements.
+
     Returns (kept, rejected_as_irrelevant). Items cut only by the per-topic cap
     are in neither list, so they can be reconsidered next week.
     """
-    relevant = [it for it in items if _is_relevant(it, min_importance)]
-    rejected = [it for it in items if not _is_relevant(it, min_importance)]
+    industry = [it for it in items if it["primary_topic"] == INDUSTRY_SECTION]
+    research = [it for it in items if it["primary_topic"] != INDUSTRY_SECTION]
+
+    relevant = [it for it in research if _is_relevant(it, min_importance)]
+    rejected = [it for it in research if not _is_relevant(it, min_importance)]
     kept = _cap_by_rating(relevant, max_per_topic, high_rating, max_lower_rated_per_topic)
+
+    ind_ok = [it for it in industry if _is_relevant(it, industry_min_importance)]
+    rejected += [it for it in industry if not _is_relevant(it, industry_min_importance)]
+    kept += ind_ok[:industry_max]
+    relevant += ind_ok
 
     shown = {it["primary_topic"] for it in kept}
     dropped_topics = sorted({it["primary_topic"] for it in items} - shown)

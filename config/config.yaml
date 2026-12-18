@@ -31,6 +31,11 @@ filter:
   # topic keywords, any post mentioning one of these broad terms is sent to the
   # LLM for rating (up to industry_candidates per week). Same rating rules apply.
   industry_candidates: 15
+  # The industry section shows the top `industry_max` posts rated at least
+  # `industry_min_importance` (not 'tangential'), so company news appears even
+  # when it is mostly product announcements.
+  industry_min_importance: 2
+  industry_max: 3
   industry_keywords:
     - "6G"
     - "5G"
