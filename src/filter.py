@@ -267,6 +267,13 @@ def _cap_by_rating(items: list[dict], max_per_topic: int, high_rating: int,
     return out
 
 
+def _source_group(venue: str) -> str:
+    """Company/organisation behind a source, so 'Nokia Blog' and 'Nokia Bell
+    Labs' count as one source ('nokia')."""
+    words = venue.lower().split()
+    return words[0] if words else ""
+
+
 def select_final(
     items: list[dict],
     max_per_topic: int = 4,
@@ -275,6 +282,7 @@ def select_final(
     max_lower_rated_per_topic: int = 2,
     industry_min_importance: int = 2,
     industry_max: int = 3,
+    industry_max_per_source: int = 1,
 ) -> tuple[list[dict], list[dict]]:
     """
     Apply the LLM's judgement: drop low-relevance items, then cap each primary
@@ -297,7 +305,17 @@ def select_final(
 
     ind_ok = [it for it in industry if _is_relevant(it, industry_min_importance)]
     rejected += [it for it in industry if not _is_relevant(it, industry_min_importance)]
-    kept += ind_ok[:industry_max]
+    per_source: dict[str, int] = {}
+    ind_kept = []
+    for it in ind_ok:   # best-first; skip extra posts from a source already shown
+        if len(ind_kept) >= industry_max:
+            break
+        src = _source_group(it.get("venue", ""))
+        if per_source.get(src, 0) >= industry_max_per_source:
+            continue
+        per_source[src] = per_source.get(src, 0) + 1
+        ind_kept.append(it)
+    kept += ind_kept
     relevant += ind_ok
 
     shown = {it["primary_topic"] for it in kept}
